@@ -40,7 +40,7 @@
     var visible = function () { return btns.filter(function (b) { return !b.hidden; }); };
     var show = function (b) {
       var im = b.querySelector('img');
-      li.src = im.currentSrc || im.src; li.alt = im.alt; lc.textContent = b.getAttribute('data-cap') || '';
+      li.src = b.getAttribute('data-full') || im.src; li.alt = im.alt; lc.textContent = b.getAttribute('data-cap') || '';
       if (!lb.open && lb.showModal) lb.showModal();
     };
     btns.forEach(function (b) { b.addEventListener('click', function () { cur = visible().indexOf(b); show(b); }); });
@@ -99,4 +99,65 @@
         .then(function () { btn.disabled = false; btn.textContent = 'Send my enquiry'; });
     });
   }
+
+  // Cookie notice. Google Tag Manager (analytics) only loads after the visitor clicks Accept.
+  (function () {
+    var GTM = 'GTM-NQZX87D8', KEY = 'rl_cookies';
+    var get = function () { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
+    var set = function (v) { try { localStorage.setItem(KEY, v); } catch (e) {} };
+    var load = function () {
+      if (window.__gtmLoaded || /github\.io$/.test(location.hostname)) return; window.__gtmLoaded = true;
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+      var s = doc.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtm.js?id=' + GTM;
+      doc.head.appendChild(s);
+    };
+    var bar = null;
+    var close = function () { if (bar) { bar.remove(); bar = null; } };
+    var ask = function () {
+      if (bar) return;
+      bar = doc.createElement('div'); bar.className = 'cookiebar'; bar.setAttribute('role', 'dialog'); bar.setAttribute('aria-label', 'Cookie choice');
+      var p = doc.createElement('p');
+      p.appendChild(doc.createTextNode('We would like to use analytics cookies to see how the website is used. No advertising cookies. '));
+      var a = doc.createElement('a'); a.href = (doc.querySelector('footer a[href$="privacy/"]') || {}).href || '/privacy/'; a.textContent = 'Privacy notice'; p.appendChild(a);
+      var ok = doc.createElement('button'); ok.type = 'button'; ok.className = 'btn'; ok.textContent = 'Accept';
+      var no = doc.createElement('button'); no.type = 'button'; no.className = 'btn dark'; no.textContent = 'Decline';
+      ok.addEventListener('click', function () { set('yes'); load(); close(); });
+      no.addEventListener('click', function () { set('no'); close(); });
+      var w = doc.createElement('div'); w.className = 'cb-btns'; w.appendChild(ok); w.appendChild(no);
+      bar.appendChild(p); bar.appendChild(w); doc.body.appendChild(bar);
+    };
+    var c = get();
+    if (c === 'yes') load(); else if (c !== 'no') ask();
+    var rs = doc.getElementById('cookie-reset');
+    if (rs) rs.addEventListener('click', function (e) { e.preventDefault(); set(''); ask(); });
+  })();
+
+  // Premium extras: staggered reveal, hero parallax, work rail arrows
+  (function () {
+    var rv = doc.querySelectorAll('.rv');
+    rv.forEach(function (el) {
+      var i = Array.prototype.indexOf.call(el.parentNode.children, el);
+      el.style.setProperty('--d', Math.min(i, 5) * 90 + 'ms');
+    });
+    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var bg = doc.querySelector('.hero2 .bg');
+    if (bg && !reduce) {
+      var tick = false;
+      addEventListener('scroll', function () {
+        if (tick) return; tick = true;
+        requestAnimationFrame(function () {
+          var y = Math.min(window.scrollY, innerHeight * 1.2);
+          bg.style.transform = 'translate3d(0,' + (y * 0.22).toFixed(1) + 'px,0)';
+          tick = false;
+        });
+      }, { passive: true });
+    }
+    var rail = doc.getElementById('rail'), rl = doc.getElementById('rl'), rr = doc.getElementById('rr');
+    if (rail && rl && rr) {
+      var by = function (d) { rail.scrollBy({ left: d * Math.max(280, rail.clientWidth * 0.6), behavior: reduce ? 'auto' : 'smooth' }); };
+      rl.addEventListener('click', function () { by(-1); });
+      rr.addEventListener('click', function () { by(1); });
+    }
+  })();
 })();
